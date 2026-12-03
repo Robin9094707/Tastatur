@@ -3,8 +3,11 @@ import Combine
 
 /// Zentrale Einstellungen, die zwischen App und Tastatur über die App Group geteilt werden.
 final class SharedStore: ObservableObject {
+    static let configuredAppGroup = Bundle.main.object(forInfoDictionaryKey: "TastaturAppGroup") as? String
+        ?? "group.de.tastatur.app"
+
     static let appGroup: String = {
-        let original = "group.de.tastatur.app"
+        let original = configuredAppGroup
         // AltStore schreibt die mit dem Team-Suffix signierte Gruppe in die Info.plist beider Targets.
         let signedGroups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
         let candidates = [original] + signedGroups.filter { $0.hasPrefix(original + ".") }

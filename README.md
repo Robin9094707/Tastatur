@@ -20,6 +20,10 @@ KI-Tastatur für iOS mit eigenem OpenAI-API-Schlüssel – komplett auf Deutsch,
 2. Unter **Actions → IPA bauen** das Artefakt `Tastatur-KI-ipa` laden und die IPA mit deinem Sideload-Werkzeug signieren und installieren. App und Erweiterung brauchen dieselbe App-Group-Berechtigung. Die von AltStore mit Team-Suffix signierte Variante von `group.de.tastatur.app` wird ebenfalls erkannt.
 3. Unter **Einstellungen → Allgemein → Tastatur → Tastaturen** „Tastatur KI“ hinzufügen und **Vollen Zugriff erlauben**.
 
+### Eigene App-Gruppe beim Signieren
+
+Die Kennung muss in der `Info.plist` unter `TastaturAppGroup` und in der Signatur unter `com.apple.security.application-groups` stehen. Das gilt für die Haupt-App und `TastaturKeyboard.appex`. Prüfe, dass die verwendeten Provisioning-Profile die Gruppe für ihre jeweilige Bundle-ID erlauben. Im Diktat-Menü steht die Gruppe, die die Haupt-App verwendet. Öffne anschließend die Tastatur mit vollem Zugriff, um den gemeinsamen Zugriff zu prüfen.
+
 ## Diktieren
 
 1. In **Tastatur KI → Diktat** ein Modell wählen. Whisper Base, Whisper Large v3 Turbo und Whisper Large v3 können für die lokale Erkennung heruntergeladen werden. Die Cloud-Modi **OpenAI GPT** und **OpenAI Whisper** brauchen einen aktiven API-Schlüssel, den du auf der Startseite hinterlegst.

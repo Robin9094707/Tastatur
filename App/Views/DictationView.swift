@@ -68,9 +68,16 @@ struct DictationView: View {
             }
             Text("Aktiviere die Sitzung hier und wechsle dann in deine Schreib-App. Das Mikrofon bleibt bereit. Die App speichert Audio nur während eines Diktats und löscht die Aufnahme nach der Verarbeitung.")
                 .font(.footnote).foregroundStyle(.secondary)
+            Label(service.hasBridge ? "App-Gruppe verfügbar" : "App-Gruppe fehlt in der Signatur",
+                  systemImage: service.hasBridge ? "checkmark.circle" : "exclamationmark.triangle")
+                .font(.footnote).foregroundStyle(service.hasBridge ? Color.secondary : Color.orange)
+            Text(SharedStore.appGroup)
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
             if !service.hasBridge {
-                Label("App und Tastatur müssen mit derselben App-Gruppe signiert sein.", systemImage: "exclamationmark.triangle")
-                    .font(.footnote).foregroundStyle(.orange)
+                Text("Prüfe, ob die Provisioning-Profile für App und Tastatur diese Gruppe erlauben und ob das Signierprogramm sie in beide Signaturen übernimmt.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             if let error = service.error {
                 Label(error, systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(.orange)

@@ -69,6 +69,10 @@ struct DictationBridge {
 
     func prepare() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var folder = directory
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
         clearStatus()
         try? FileManager.default.removeItem(at: commandURL)
     }

@@ -17,7 +17,7 @@ KI-Tastatur für iOS mit eigenem OpenAI-API-Schlüssel – komplett auf Deutsch,
 ## Neuinstallation von Tastatur KI 2.0
 
 1. Wenn du bewusst frisch anfangen möchtest, lösche die alte App. Dadurch gehen lokale Einstellungen und gespeicherte Inhalte verloren.
-2. Unter **Actions → IPA bauen** das Artefakt `Tastatur-KI-ipa` laden und die IPA mit deinem Sideload-Werkzeug signieren und installieren. App und Erweiterung brauchen dieselbe App-Group-Berechtigung `group.de.tastatur.app`.
+2. Unter **Actions → IPA bauen** das Artefakt `Tastatur-KI-ipa` laden und die IPA mit deinem Sideload-Werkzeug signieren und installieren. App und Erweiterung brauchen dieselbe App-Group-Berechtigung. Die von AltStore mit Team-Suffix signierte Variante von `group.de.tastatur.app` wird ebenfalls erkannt.
 3. Unter **Einstellungen → Allgemein → Tastatur → Tastaturen** „Tastatur KI“ hinzufügen und **Vollen Zugriff erlauben**.
 
 ## Diktieren

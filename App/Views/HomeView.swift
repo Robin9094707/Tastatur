@@ -95,7 +95,8 @@ struct HomeView: View {
 
     /// Prüft, ob die Tastatur in den iOS-Einstellungen hinzugefügt wurde.
     static func keyboardEnabled() -> Bool {
-        let id = "de.tastatur.app.keyboard"
+        let extensionURL = Bundle.main.builtInPlugInsURL?.appendingPathComponent("TastaturKeyboard.appex")
+        let id = extensionURL.flatMap { Bundle(url: $0)?.bundleIdentifier } ?? "de.tastatur.app.keyboard"
         if let list = UserDefaults.standard.object(forKey: "AppleKeyboards") as? [String], list.contains(where: { $0.contains(id) }) {
             return true
         }

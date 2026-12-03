@@ -50,7 +50,7 @@ final class DictationService: ObservableObject {
             error = "Erlaube den Mikrofonzugriff in den iOS-Einstellungen für Tastatur KI."
             return
         }
-        guard UIApplication.shared.applicationState == .active else { return }
+        guard UIApplication.shared.applicationState != .background else { return }
         do {
             try bridge.prepare()
             try FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)

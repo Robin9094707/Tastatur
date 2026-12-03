@@ -7,6 +7,7 @@ import PhotosUI
 struct HomeView: View {
     @EnvironmentObject var store: SharedStore
     @EnvironmentObject var login: ChatGPTLogin
+    @EnvironmentObject var dictation: DictationService
     @Environment(\.scenePhase) private var scenePhase
     @State private var showSetup = false
     @State private var keyDraft = ""
@@ -25,6 +26,16 @@ struct HomeView: View {
             VStack(spacing: 16) {
                 hero
                 statusCard
+                NavigationLink { DictationView() } label: {
+                    GlassCard {
+                        HStack {
+                            CardHeader(title: "Diktat", symbol: "mic.fill",
+                                       subtitle: dictation.endsAt == nil ? "Sitzung aktivieren und Whisper-Modelle verwalten" : "Sitzung aktiv · direkt in der Tastatur diktieren")
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
                 chatgptCard
                 apiCard
                 NavigationLink { StickerManagerView() } label: {

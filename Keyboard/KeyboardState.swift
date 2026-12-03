@@ -83,6 +83,12 @@ final class KeyboardState: ObservableObject {
 
     let bar = BarModel()
     let keyModel = KeyModel()
+    let dictation = KeyboardDictation()
+    private var offlineDictationFields: Set<UUID> = []
+    private var containsOfflineDictation: Bool {
+        guard let id = proxy?.documentIdentifier else { return false }
+        return offlineDictationFields.contains(id)
+    }
 
     // Layout (Weiterleitungen in die schlanken Teil-Modelle)
     var layer: KeyboardLayer {
@@ -117,7 +123,9 @@ final class KeyboardState: ObservableObject {
         get { bar.liveFix }
         set { bar.liveFix = newValue }
     }
-    @Published var panel: Panel = .none
+    @Published var panel: Panel = .none {
+        didSet { if panel != .none, dictation.phase != .idle { dictation.cancel() } }
+    }
     private var liveCheckWork: DispatchWorkItem?
     private var liveCheckPending = false
     private var wordsSinceCheck = 0
@@ -315,6 +323,7 @@ final class KeyboardState: ObservableObject {
         if hasFullAccess != full { hasFullAccess = full }
         needsGlobe = controller?.needsInputModeSwitchKey ?? true
         store.reportKeyboardStatus(fullAccess: hasFullAccess)
+        dictation.appear(in: self)
         onHeightChange?(totalHeight)
         updateReturnKey()
         updateAutoShift()
@@ -350,6 +359,7 @@ final class KeyboardState: ObservableObject {
     }
 
     func disappear() {
+        dictation.cancel()
         DebugLog.shared.add(.system, "Tastatur geschlossen · Speicher \(DebugLog.memoryMB()) MB")
         DebugLog.shared.setActive(false)
         finishDeletionBurst()
@@ -366,6 +376,7 @@ final class KeyboardState: ObservableObject {
     }
 
     private func textDidChangeWork() {
+        dictation.fieldDidChange()
         if !wordTaps.isEmpty, wordTaps.count != currentWord.count { wordTaps = [] }
         updateReturnKey()
         if !store.lightMode { updateLoginField() }
@@ -531,6 +542,22 @@ final class KeyboardState: ObservableObject {
         proxy?.insertText(text)
         if shift == .on { shift = .off }
         scheduleRefresh()
+    }
+
+    func insertDictation(_ text: String, offline: Bool) {
+        guard let proxy else { return }
+        if offline {
+            // Im selben Feld keine automatische Cloud-Korrektur, Vorhersage oder Profil-Auswertung.
+            offlineDictationFields.insert(proxy.documentIdentifier)
+            endCheckWork?.cancel()
+            endCheckTask?.cancel()
+            liveCheckWork?.cancel()
+            contextCheckWork?.cancel()
+            aiSuggestionTask?.cancel()
+        }
+        let leadingSpace = before.last.map { !$0.isWhitespace && !"([{«„/".contains($0) } ?? false
+        let trailingSpace = after.first.map { $0.isLetter || $0.isNumber } ?? false
+        insert((leadingSpace ? " " : "") + text + (trailingSpace ? " " : ""))
     }
 
     func insertAlternate(_ s: String) {
@@ -1057,7 +1084,7 @@ final class KeyboardState: ObservableObject {
     private func requestPrediction(force: Bool = false) {
         // Veraltete KI-Vorschläge entfernen, sobald weitergetippt wurde
         if !force, before != lastPredictionContext, aiPhrase != nil { aiPhrase = nil }
-        guard store.aiSuggestMode != "off", hasFullAccess, store.hasAPIKey, !composeMode else {
+        guard force || !containsOfflineDictation, store.aiSuggestMode != "off", hasFullAccess, store.hasAPIKey, !composeMode else {
             if aiPhrase != nil { aiPhrase = nil }
             aiThinking = false
             return
@@ -1985,7 +2012,7 @@ final class KeyboardState: ObservableObject {
     }
 
     private func runLiveCheck() {
-        guard store.liveAICorrection, store.aiCorrectMode == "word", hasFullAccess, store.hasAPIKey, panel == .none, !composeMode, shouldAutocorrect else { return }
+        guard !containsOfflineDictation, store.liveAICorrection, store.aiCorrectMode == "word", hasFullAccess, store.hasAPIKey, panel == .none, !composeMode, shouldAutocorrect else { return }
         let snapshot = before
         guard let last = snapshot.last, !(last.isLetter || last.isNumber) else { return }
         let region = String(snapshot.suffix(320))
@@ -2385,7 +2412,7 @@ final class KeyboardState: ObservableObject {
     private func scheduleEndCheck() {
         endCheckWork?.cancel()
         endCheckTask?.cancel()
-        guard store.aiCorrectMode == "end", hasFullAccess, store.hasAPIKey, panel == .none, !composeMode else { return }
+        guard !containsOfflineDictation, store.aiCorrectMode == "end", hasFullAccess, store.hasAPIKey, panel == .none, !composeMode else { return }
         let work = DispatchWorkItem { [weak self] in self?.runEndCheck(manual: false) }
         endCheckWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: work)
@@ -2397,7 +2424,7 @@ final class KeyboardState: ObservableObject {
             guard requireAI() else { return }
             if panel == .tools { panel = .none; onHeightChange?(totalHeight) }
         } else {
-            guard store.aiCorrectMode == "end", hasFullAccess, store.hasAPIKey, panel == .none, !composeMode,
+            guard !containsOfflineDictation, store.aiCorrectMode == "end", hasFullAccess, store.hasAPIKey, panel == .none, !composeMode,
                   shouldAutocorrect, !isCommandLine, !liveEditing else { return }
         }
         let snapshotBefore = before, snapshotAfter = after
@@ -2468,7 +2495,7 @@ final class KeyboardState: ObservableObject {
     @Published var checkedText = ""
 
     private var contextCheckReady: Bool {
-        store.contextCheck != "off" && store.aiCorrectMode == "word" && hasFullAccess && store.hasAPIKey && panel == .none && !composeMode && shouldAutocorrect && !isCommandLine
+        !containsOfflineDictation && store.contextCheck != "off" && store.aiCorrectMode == "word" && hasFullAccess && store.hasAPIKey && panel == .none && !composeMode && shouldAutocorrect && !isCommandLine
     }
 
     /// Nach jedem Wort: kurz warten und dann im Hintergrund prüfen.
@@ -2636,6 +2663,7 @@ final class KeyboardState: ObservableObject {
 
     /// Merkt sich fertige Sätze (lokal) und lässt die KI daraus ab und zu ein Profil lernen.
     private func collectSample() {
+        guard !containsOfflineDictation else { return }
         guard store.learnProfile, shouldAutocorrect, !isCommandLine, !composeMode else { return }
         var b = before
         while let l = b.last, l == " " || l == "\n" { b.removeLast() }
@@ -2967,7 +2995,7 @@ final class KeyboardState: ObservableObject {
         let caps = layer == .letters ? shift : .off
         if shift == .on { shift = .off }
         guard let first = words.first else {
-            if store.swipeAI, hasFullAccess, store.hasAPIKey, keys.count >= 2 {
+            if !containsOfflineDictation, store.swipeAI, hasFullAccess, store.hasAPIKey, keys.count >= 2 {
                 swipeAskAI(keys: keys, candidates: [], replacing: nil, caps: caps)
             } else {
                 feedback()
@@ -2978,7 +3006,7 @@ final class KeyboardState: ObservableObject {
         let word = swipeCase(first, caps: caps)
         let alternatives = words.map { swipeCase($0, caps: caps) }
         insertSwipeWord(word, alternatives: alternatives, keys: keys)
-        if store.swipeAI, hasFullAccess, store.hasAPIKey, words.count > 1 {
+        if !containsOfflineDictation, store.swipeAI, hasFullAccess, store.hasAPIKey, words.count > 1 {
             swipeAskAI(keys: keys, candidates: Array(words.prefix(6)), replacing: word, caps: caps)
         }
     }

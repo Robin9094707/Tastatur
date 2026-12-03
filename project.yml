@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "2"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
     CODE_SIGNING_ALLOWED: "NO"
@@ -16,6 +16,10 @@ settings:
     CODE_SIGN_IDENTITY: ""
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+packages:
+  WhisperKit:
+    url: https://github.com/argmaxinc/argmax-oss-swift.git
+    exactVersion: 1.1.1
 targets:
   Tastatur:
     type: application
@@ -47,6 +51,8 @@ targets:
         NSLocationWhenInUseUsageDescription: Damit du deinen Standort mit einem Tipp aus der Tastatur senden kannst.
         NSCalendarsWriteOnlyAccessUsageDescription: Damit Termine, die du schreibst, mit einem Tipp im Kalender landen.
         NSCalendarsFullAccessUsageDescription: Damit Termine, die du schreibst, mit einem Tipp im Kalender landen.
+        NSMicrophoneUsageDescription: Tastatur KI verwendet das Mikrofon für von dir gestartete Diktate.
+        UIBackgroundModes: [audio]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
     settings:
@@ -57,6 +63,8 @@ targets:
     dependencies:
       - target: TastaturKeyboard
         embed: true
+      - package: WhisperKit
+        product: WhisperKit
   TastaturKeyboard:
     type: app-extension
     platform: iOS

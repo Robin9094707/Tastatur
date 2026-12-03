@@ -49,7 +49,7 @@ Der Nutzer spricht Deutsch und möchte nach jeder Änderung eine **fertige IPA**
 - `App/` – bewusst **schlank**: eine Seite (`HomeView`) mit Status, ChatGPT-Anmeldung (`ChatGPTLogin.swift`, Loopback 127.0.0.1:1455), API-Schlüssel, Stickern (Freistellen per Vision in `StickerMaker.swift`), Hintergrundbild, Wörterbuch (`DictionaryView`). Dazu `PrivacyView.swift`: Kontakte/Standort/Kalender freigeben (`PersonalDataManager`, auch `tastatur://event` speichern), Sicherung exportieren/importieren (`BackupManager`, .tastatur-Datei, tägliche Auto-Sicherung in Documents/Sicherungen). Echte iCloud-Sync geht ohne bezahlten Entwickler-Account nicht. Alles andere wird in der Tastatur eingestellt.
 
 ## Wichtige Grenzen von iOS-Tastaturen
-- Kein Mikrofon (Diktat wurde deshalb entfernt), kein Fotozugriff (Bilder/Sticker über die Zwischenablage), keine Bilder direkt einfügen (Sticker werden kopiert).
+- Keine eigene Mikrofonaufnahme in der Erweiterung: Diktat steuert eine zeitlich begrenzte Sitzung der Haupt-App über die App Group. WhisperKit läuft nur in der Haupt-App. Kein Fotozugriff (Bilder/Sticker über die Zwischenablage), keine Bilder direkt einfügen (Sticker werden kopiert).
 - Die Tastatur kann nicht über ihre Höhe hinauswachsen (große Ablage-Ansicht wurde deshalb entfernt).
 - Strenges Speicherlimit (~50–70 MB): keine schweren Effekte/Bilder voll dekodieren, alles Schwere verzögert/im Hintergrund.
 - Passwort-/Einmalcode-Felder nutzen immer die System-Tastatur.

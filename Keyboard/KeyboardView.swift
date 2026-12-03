@@ -81,11 +81,13 @@ struct KeyboardRootView: View {
 struct Toolbar: View {
     @ObservedObject var state: KeyboardState
     @ObservedObject var bar: BarModel
+    @ObservedObject var dictation: KeyboardDictation
     @Environment(\.colorScheme) private var scheme
 
     init(state: KeyboardState) {
         _state = ObservedObject(wrappedValue: state)
         _bar = ObservedObject(wrappedValue: state.bar)
+        _dictation = ObservedObject(wrappedValue: state.dictation)
     }
 
     var body: some View {
@@ -101,20 +103,25 @@ struct Toolbar: View {
                         .glass(cornerRadius: 19, interactive: true, force: true)
                 }
                 .buttonStyle(PressableStyle())
-                suggestionBar
-                if !bar.issues.isEmpty && !bar.offerFixes {
-                    Button { state.toggle(.check) } label: {
-                        ZStack {
-                            Circle().fill(Color.orange.gradient)
-                            Text("\(bar.issues.count)").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                if dictation.phase == .idle {
+                    suggestionBar
+                    if !bar.issues.isEmpty && !bar.offerFixes {
+                        Button { state.toggle(.check) } label: {
+                            ZStack {
+                                Circle().fill(Color.orange.gradient)
+                                Text("\(bar.issues.count)").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                            }
+                            .frame(width: 30, height: 30)
+                            .frame(width: 34, height: 38)
                         }
-                        .frame(width: 30, height: 30)
-                        .frame(width: 34, height: 38)
+                        .buttonStyle(PressableStyle())
+                        .transition(.scale.combined(with: .opacity))
                     }
-                    .buttonStyle(PressableStyle())
-                    .transition(.scale.combined(with: .opacity))
+                    circleButton("wand.and.stars", active: false) { state.toggle(.ai) }
+                } else {
+                    dictationStatus
                 }
-                circleButton("wand.and.stars", active: false) { state.toggle(.ai) }
+                dictationButton
             } else if state.panel == .tools {
                 circleButton("xmark", active: true) { state.toggle(.tools) }
                 ToolStrip(state: state)
@@ -147,6 +154,57 @@ struct Toolbar: View {
         .padding(.horizontal, 6)
         .padding(.top, 5)
         .padding(.bottom, 2)
+    }
+
+    private var dictationButton: some View {
+        let recording = dictation.phase == .recording
+        return Button { dictation.tap() } label: {
+            Image(systemName: recording ? "stop.fill" : "mic.fill")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(recording ? Color.red : state.tint)
+                .frame(width: 38, height: 38)
+                .glass(cornerRadius: 19, interactive: true, force: true)
+        }
+        .buttonStyle(PressableStyle())
+        .disabled(dictation.phase == .starting || dictation.phase == .processing)
+        .accessibilityLabel(recording ? "Aufnahme stoppen" : "Diktat starten")
+        .accessibilityValue(dictation.mode.title)
+        .accessibilityHint(recording ? "Zum Erkennen und Einfügen" : "Gedrückt halten, um den Anbieter zu wechseln")
+        .contextMenu {
+            if dictation.phase == .idle {
+                ForEach(DictationMode.allCases) { mode in
+                    Button { dictation.select(mode) } label: {
+                        Label(mode.title, systemImage: dictation.mode == mode ? "checkmark" : (mode == .local ? "iphone" : "cloud"))
+                    }
+                }
+            }
+        }
+    }
+
+    private var dictationStatus: some View {
+        HStack(spacing: 7) {
+            switch dictation.phase {
+            case .idle: EmptyView()
+            case .starting, .processing:
+                ProgressView().controlSize(.small)
+                Text(dictation.phase == .starting ? "Mikrofon startet …" : "Text wird erkannt …")
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+            case .recording:
+                Image(systemName: "waveform").foregroundStyle(.red)
+                Text(dictation.startedAt, style: .timer)
+                    .monospacedDigit()
+                    .accessibilityLabel("Aufnahmedauer")
+            }
+            Spacer(minLength: 0)
+            Button { dictation.cancel() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .semibold))
+                    .frame(width: 32, height: 35)
+            }
+            .accessibilityLabel("Diktat abbrechen")
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var panelTitle: String {

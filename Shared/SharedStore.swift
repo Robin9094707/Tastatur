@@ -45,6 +45,10 @@ final class SharedStore: ObservableObject {
     @Published var knownModels: [String] = [] { didSet { setCodable(knownModels, "knownModels") } }
     @Published var streamResponses: Bool = true { didSet { set(streamResponses, "streamResponses") } }
     @Published var outputLanguage: String = "auto" { didSet { set(outputLanguage, "outputLanguage") } }
+    @Published var dictationMode: DictationMode = .local { didSet { set(dictationMode.rawValue, "voiceMode") } }
+    @Published var dictationLanguageCode: String = "auto" { didSet { set(dictationLanguageCode, "voiceLanguage") } }
+    @Published var localWhisperModelID: String = "openai_whisper-base" { didSet { set(localWhisperModelID, "voiceModel") } }
+
 
     // Ziel-App: "auto" (erkennen), "none" oder eine AppProfile-ID
     @Published var appProfile: String = "auto" { didSet { set(appProfile, "appProfile") } }
@@ -124,7 +128,7 @@ final class SharedStore: ObservableObject {
     @Published var keyCornerRadius: Double = 8.5 { didSet { set(keyCornerRadius, "keyCornerRadius") } }
     @Published var keyFontScale: Double = 1.0 { didSet { set(keyFontScale, "keyFontScale") } }
     @Published var backgroundVersion: Int = 0 { didSet { set(backgroundVersion, "backgroundVersion") } }
-    @Published var keyStyle: String = "glass" { didSet { set(keyStyle, "keyStyle") } }
+    @Published var keyStyle: String = "classic" { didSet { set(keyStyle, "keyStyle") } }
     @Published var keyColorHex: String = "#FFFFFF" { didSet { set(keyColorHex, "keyColorHex") } }
     @Published var keyTextColorHex: String = "" { didSet { set(keyTextColorHex, "keyTextColorHex") } }
     @Published var keyFontDesign: String = "default" { didSet { set(keyFontDesign, "keyFontDesign") } }
@@ -157,7 +161,7 @@ final class SharedStore: ObservableObject {
 
     // Wie bei der iOS-Tastatur
     /// Umlaut-Tasten ausblenden (ä/ö/ü dann per Gedrückthalten auf a/o/u).
-    @Published var hideUmlauts: Bool = false { didSet { set(hideUmlauts, "hideUmlauts") } }
+    @Published var hideUmlauts: Bool = true { didSet { set(hideUmlauts, "hideUmlauts") } }
     /// Feststelltaste (zweimal Umschalt).
     @Published var capsLockEnabled: Bool = true { didSet { set(capsLockEnabled, "capsLockEnabled") } }
     /// Intelligente Interpunktion: " → „ “ und ' → ’.
@@ -201,6 +205,9 @@ final class SharedStore: ObservableObject {
         upd(\.knownModels, getCodable("knownModels") ?? [])
         upd(\.streamResponses, bool("streamResponses", true))
         upd(\.outputLanguage, d.string(forKey: "outputLanguage") ?? "auto")
+        upd(\.dictationMode, DictationMode(rawValue: d.string(forKey: "voiceMode") ?? "") ?? .local)
+        upd(\.dictationLanguageCode, d.string(forKey: "voiceLanguage") ?? "auto")
+        upd(\.localWhisperModelID, d.string(forKey: "voiceModel") ?? "openai_whisper-base")
         upd(\.aiProvider, d.string(forKey: "aiProvider") ?? "apikey")
         upd(\.chatgptAccount, d.string(forKey: "chatgptAccount") ?? "")
         upd(\.chatgptModel, d.string(forKey: "chatgptModel") ?? "")
@@ -255,7 +262,7 @@ final class SharedStore: ObservableObject {
         upd(\.backgroundVersion, d.object(forKey: "backgroundVersion") as? Int ?? 0)
         upd(\.emojiRecents, getCodable("emojiRecents") ?? [])
         upd(\.emojiFavorites, getCodable("emojiFavorites") ?? ["❤️", "😂", "👍", "🙏", "🔥", "✨"])
-        upd(\.keyStyle, d.string(forKey: "keyStyle") ?? "glass")
+        upd(\.keyStyle, d.string(forKey: "keyStyle") ?? "classic")
         upd(\.keyColorHex, d.string(forKey: "keyColorHex") ?? "#FFFFFF")
         upd(\.keyTextColorHex, d.string(forKey: "keyTextColorHex") ?? "")
         upd(\.keyFontDesign, d.string(forKey: "keyFontDesign") ?? "default")
@@ -275,7 +282,7 @@ final class SharedStore: ObservableObject {
         upd(\.liveAICorrection, bool("liveAICorrection", true))
         upd(\.aiCorrectMode, d.string(forKey: "aiCorrectMode") ?? "end")
         upd(\.aiPunctuation, bool("aiPunctuation", true))
-        upd(\.hideUmlauts, bool("hideUmlauts", false))
+        upd(\.hideUmlauts, bool("hideUmlauts", true))
         upd(\.capsLockEnabled, bool("capsLockEnabled", true))
         upd(\.smartPunctuation, bool("smartPunctuation", true))
         upd(\.showPredictions, bool("showPredictions", true))
@@ -342,6 +349,10 @@ final class SharedStore: ObservableObject {
     private func migrateIfNeeded() {
         let d = defaults
         let version = d.integer(forKey: "settingsVersion")
+        if version == 0, d.object(forKey: "chatModel") == nil, d.object(forKey: "actions") == nil {
+            d.set(SharedStore.settingsVersion, forKey: "settingsVersion")
+            return
+        }
         guard version < SharedStore.settingsVersion else { return }
         let oldDefaults: Set<String> = ["gpt-5-mini", "gpt-5-nano", ""]
         if oldDefaults.contains(d.string(forKey: "chatModel") ?? "") { d.set(SharedStore.defaultChatModel, forKey: "chatModel") }
